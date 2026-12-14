@@ -298,7 +298,7 @@ const CEALSection: React.FC<CEALSectionProps> = ({ onBack }) => {
           </div>
         )}
 
-        {/* CEAL 2025 Content */}
+        {/* CEAL Content */}
         <div className="mb-8">
           <h3 className="text-2xl font-bold text-blue-900 mb-4 text-center">{cealContent.title}</h3>
           
@@ -325,7 +325,7 @@ const CEALSection: React.FC<CEALSectionProps> = ({ onBack }) => {
           <div className="flex items-center justify-center mb-6">
             <div className="flex items-center space-x-3">
               <Users className="w-8 h-8 text-blue-600" />
-              <h3 className="text-2xl font-bold text-gray-900">Integrantes CEAL 2025</h3>
+              <h3 className="text-2xl font-bold text-gray-900">Integrantes CEAL</h3>
             </div>
           </div>
 
