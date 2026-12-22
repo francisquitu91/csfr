@@ -34,12 +34,34 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
       const { data, error } = await supabase
         .from('utiles_escolares')
         .select('*')
-        .order('year', { ascending: false })
-        .order('nivel')
         .order('order_index', { ascending: true });
 
       if (error) throw error;
-      if (data) setDocumentos(data);
+      if (data) {
+        const sortedDocuments = [...data].sort((a, b) =>
+          (a.order_index || 0) - (b.order_index || 0) ||
+          a.nivel.localeCompare(b.nivel) ||
+          a.title.localeCompare(b.title) ||
+          (a.id || 0) - (b.id || 0)
+        );
+        let previousPosition = 0;
+        const repairedDocuments = sortedDocuments.map(doc => {
+          const requestedPosition = doc.order_index || 0;
+          const position = requestedPosition > previousPosition ? requestedPosition : previousPosition + 2;
+          previousPosition = position;
+          return { ...doc, order_index: position };
+        });
+
+        setDocumentos(repairedDocuments);
+        await Promise.all(
+          repairedDocuments
+            .filter(doc => doc.order_index !== data.find(item => item.id === doc.id)?.order_index)
+            .map(doc => supabase
+              .from('utiles_escolares')
+              .update({ order_index: doc.order_index })
+              .eq('id', doc.id))
+        );
+      }
     } catch (error) {
       console.error('Error fetching documentos:', error);
       setMessage('Error al cargar documentos');
@@ -99,9 +121,25 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
 
     const documentYear = editingDoc.year || new Date().getFullYear().toString();
 
+    const usedPositions = new Set(documentos.filter(doc => doc.id !== editingDoc.id).map(doc => doc.order_index || 0));
+    const currentDocument = documentos.find(doc => doc.id === editingDoc.id);
+    let targetPosition = editingDoc.order_index ?? (currentDocument?.order_index || 0);
+    if (!targetPosition) {
+      targetPosition = 1;
+      while (usedPositions.has(targetPosition)) targetPosition++;
+    }
+
     setLoading(true);
     try {
       if (editingDoc.id) {
+        const occupant = documentos.find(doc => doc.id !== editingDoc.id && doc.order_index === targetPosition);
+        if (occupant) {
+          await supabase
+            .from('utiles_escolares')
+            .update({ order_index: currentDocument?.order_index || targetPosition })
+            .eq('id', occupant.id);
+        }
+
         const { error } = await supabase
           .from('utiles_escolares')
           .update({
@@ -109,13 +147,14 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
             year: documentYear,
             nivel: editingDoc.nivel,
             file_url: editingDoc.file_url,
-            order_index: editingDoc.order_index || 0
+            order_index: targetPosition
           })
           .eq('id', editingDoc.id);
 
         if (error) throw error;
         setMessage('Documento actualizado exitosamente');
       } else {
+        while (usedPositions.has(targetPosition)) targetPosition++;
         const { error } = await supabase
           .from('utiles_escolares')
           .insert([{
@@ -123,7 +162,7 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
             year: documentYear,
             nivel: editingDoc.nivel,
             file_url: editingDoc.file_url,
-            order_index: editingDoc.order_index || 0
+            order_index: targetPosition
           }]);
 
         if (error) throw error;
@@ -195,7 +234,7 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
                 file_url: '',
                 year: new Date().getFullYear().toString(),
                 nivel: 'Básica',
-                order_index: 0
+                order_index: documentos.length + 1
               })}
               className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
             >
@@ -249,13 +288,13 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
                   </label>
                   <input
                     type="number"
-                    value={editingDoc.order_index || 0}
-                    onChange={(e) => setEditingDoc({ ...editingDoc, order_index: parseInt(e.target.value) || 0 })}
+                    value={editingDoc.order_index ?? ''}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, order_index: e.target.value ? parseInt(e.target.value) : undefined })}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="0"
-                    min="0"
+                    placeholder="Ej: 2"
+                    min="1"
                   />
-                  <p className="text-xs text-gray-500 mt-1">Los documentos se ordenarán de menor a mayor número</p>
+                  <p className="text-xs text-gray-500 mt-1">Cada documento debe tener una posición única.</p>
                 </div>
 
                 <div>

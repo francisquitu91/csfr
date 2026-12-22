@@ -12,6 +12,7 @@ interface DocumentoUtiles {
   file_url: string;
   year: string;
   nivel: string;
+  order_index: number;
   created_at: string;
 }
 
@@ -33,11 +34,17 @@ const UtilesEscolaresSection: React.FC<UtilesEscolaresProps> = ({ onBack }) => {
       const { data, error } = await supabase
         .from('utiles_escolares')
         .select('*')
-        .order('year', { ascending: false })
-        .order('nivel');
+        .order('order_index', { ascending: true });
 
       if (error) throw error;
-      if (data) setDocumentos(data);
+      if (data) {
+        setDocumentos([...data].sort((a, b) =>
+          (a.order_index || 0) - (b.order_index || 0) ||
+          a.nivel.localeCompare(b.nivel) ||
+          a.title.localeCompare(b.title) ||
+          a.id - b.id
+        ));
+      }
     } catch (error) {
       console.error('Error fetching documentos:', error);
     } finally {

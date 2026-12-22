@@ -12,6 +12,7 @@ interface DocumentoUniformes {
   file_url: string;
   year: string;
   tipo: string;
+  order_index: number;
   created_at: string;
 }
 
@@ -33,11 +34,17 @@ const UniformesEscolaresSection: React.FC<UniformesEscolaresProps> = ({ onBack }
       const { data, error } = await supabase
         .from('uniformes_escolares')
         .select('*')
-        .order('year', { ascending: false })
-        .order('tipo');
+        .order('order_index', { ascending: true });
 
       if (error) throw error;
-      if (data) setDocumentos(data);
+      if (data) {
+        setDocumentos([...data].sort((a, b) =>
+          (a.order_index || 0) - (b.order_index || 0) ||
+          a.tipo.localeCompare(b.tipo) ||
+          a.title.localeCompare(b.title) ||
+          a.id - b.id
+        ));
+      }
     } catch (error) {
       console.error('Error fetching documentos:', error);
     } finally {

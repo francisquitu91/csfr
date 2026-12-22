@@ -12,6 +12,7 @@ interface DocumentoUniformes {
   file_url: string;
   year: string;
   tipo: string;
+  order_index?: number;
 }
 
 const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> = ({ onBack }) => {
@@ -33,11 +34,34 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
       const { data, error } = await supabase
         .from('uniformes_escolares')
         .select('*')
-        .order('year', { ascending: false })
-        .order('tipo');
+        .order('order_index', { ascending: true });
 
       if (error) throw error;
-      if (data) setDocumentos(data);
+      if (data) {
+        const sortedDocuments = [...data].sort((a, b) =>
+          (a.order_index || 0) - (b.order_index || 0) ||
+          a.tipo.localeCompare(b.tipo) ||
+          a.title.localeCompare(b.title) ||
+          (a.id || 0) - (b.id || 0)
+        );
+        let previousPosition = 0;
+        const repairedDocuments = sortedDocuments.map(doc => {
+          const requestedPosition = doc.order_index || 0;
+          const position = requestedPosition > previousPosition ? requestedPosition : previousPosition + 2;
+          previousPosition = position;
+          return { ...doc, order_index: position };
+        });
+
+        setDocumentos(repairedDocuments);
+        await Promise.all(
+          repairedDocuments
+            .filter(doc => doc.order_index !== data.find(item => item.id === doc.id)?.order_index)
+            .map(doc => supabase
+              .from('uniformes_escolares')
+              .update({ order_index: doc.order_index })
+              .eq('id', doc.id))
+        );
+      }
     } catch (error) {
       console.error('Error fetching documentos:', error);
       setMessage('Error al cargar documentos');
@@ -100,29 +124,48 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
 
     const documentYear = editingDoc.year || new Date().getFullYear().toString();
 
+    const usedPositions = new Set(documentos.filter(doc => doc.id !== editingDoc.id).map(doc => doc.order_index || 0));
+    const currentDocument = documentos.find(doc => doc.id === editingDoc.id);
+    let targetPosition = editingDoc.order_index ?? (currentDocument?.order_index || 0);
+    if (!targetPosition) {
+      targetPosition = 1;
+      while (usedPositions.has(targetPosition)) targetPosition++;
+    }
+
     setLoading(true);
     try {
       if (editingDoc.id) {
+        const occupant = documentos.find(doc => doc.id !== editingDoc.id && doc.order_index === targetPosition);
+        if (occupant) {
+          await supabase
+            .from('uniformes_escolares')
+            .update({ order_index: currentDocument?.order_index || targetPosition })
+            .eq('id', occupant.id);
+        }
+
         const { error } = await supabase
           .from('uniformes_escolares')
           .update({
             title: editingDoc.title,
             year: documentYear,
             tipo: editingDoc.tipo,
-            file_url: editingDoc.file_url
+            file_url: editingDoc.file_url,
+            order_index: targetPosition
           })
           .eq('id', editingDoc.id);
 
         if (error) throw error;
         setMessage('Documento actualizado exitosamente');
       } else {
+        while (usedPositions.has(targetPosition)) targetPosition++;
         const { error } = await supabase
           .from('uniformes_escolares')
           .insert([{
             title: editingDoc.title,
             year: documentYear,
             tipo: editingDoc.tipo,
-            file_url: editingDoc.file_url
+            file_url: editingDoc.file_url,
+            order_index: targetPosition
           }]);
 
         if (error) throw error;
@@ -193,7 +236,8 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
                 title: '',
                 file_url: '',
                 year: new Date().getFullYear().toString(),
-                tipo: 'Diario'
+                tipo: 'Diario',
+                order_index: documentos.length + 1
               })}
               className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors flex items-center space-x-2"
             >
@@ -239,6 +283,21 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Número de Orden
+                  </label>
+                  <input
+                    type="number"
+                    value={editingDoc.order_index ?? ''}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, order_index: e.target.value ? parseInt(e.target.value) : undefined })}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Ej: 2"
+                    min="1"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Cada documento debe tener una posición única.</p>
                 </div>
 
                 <div>
@@ -313,6 +372,9 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
                         <h3 className="font-semibold text-lg text-gray-900">{doc.title}</h3>
                         <span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-sm font-medium">
                           {doc.tipo}
+                        </span>
+                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">
+                          Posición {doc.order_index || 0}
                         </span>
                       </div>
                       <a
