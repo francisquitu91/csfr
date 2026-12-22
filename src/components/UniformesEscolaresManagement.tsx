@@ -93,10 +93,12 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
   const handleSaveDoc = async () => {
     if (!editingDoc) return;
 
-    if (!editingDoc.title || !editingDoc.year || !editingDoc.tipo || !editingDoc.file_url) {
+    if (!editingDoc.title || !editingDoc.tipo || !editingDoc.file_url) {
       setMessage('Por favor completa todos los campos y sube un archivo');
       return;
     }
+
+    const documentYear = editingDoc.year || new Date().getFullYear().toString();
 
     setLoading(true);
     try {
@@ -105,7 +107,7 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
           .from('uniformes_escolares')
           .update({
             title: editingDoc.title,
-            year: editingDoc.year,
+            year: documentYear,
             tipo: editingDoc.tipo,
             file_url: editingDoc.file_url
           })
@@ -118,7 +120,7 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
           .from('uniformes_escolares')
           .insert([{
             title: editingDoc.title,
-            year: editingDoc.year,
+            year: documentYear,
             tipo: editingDoc.tipo,
             file_url: editingDoc.file_url
           }]);
@@ -216,24 +218,11 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
                     value={editingDoc.title}
                     onChange={(e) => setEditingDoc({ ...editingDoc, title: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Ej: Uniforme Diario 2025"
+                    placeholder="Ej: Uniforme Diario"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Año
-                    </label>
-                    <input
-                      type="text"
-                      value={editingDoc.year}
-                      onChange={(e) => setEditingDoc({ ...editingDoc, year: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                      placeholder="2025"
-                    />
-                  </div>
-
+                <div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Tipo de Uniforme
@@ -324,9 +313,6 @@ const UniformesEscolaresManagement: React.FC<UniformesEscolaresManagementProps> 
                         <h3 className="font-semibold text-lg text-gray-900">{doc.title}</h3>
                         <span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded text-sm font-medium">
                           {doc.tipo}
-                        </span>
-                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">
-                          {doc.year}
                         </span>
                       </div>
                       <a

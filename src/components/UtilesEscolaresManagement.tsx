@@ -92,10 +92,12 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
   const handleSaveDoc = async () => {
     if (!editingDoc) return;
 
-    if (!editingDoc.title || !editingDoc.year || !editingDoc.nivel || !editingDoc.file_url) {
+    if (!editingDoc.title || !editingDoc.nivel || !editingDoc.file_url) {
       setMessage('Por favor completa todos los campos y sube un archivo');
       return;
     }
+
+    const documentYear = editingDoc.year || new Date().getFullYear().toString();
 
     setLoading(true);
     try {
@@ -104,7 +106,7 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
           .from('utiles_escolares')
           .update({
             title: editingDoc.title,
-            year: editingDoc.year,
+            year: documentYear,
             nivel: editingDoc.nivel,
             file_url: editingDoc.file_url,
             order_index: editingDoc.order_index || 0
@@ -118,7 +120,7 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
           .from('utiles_escolares')
           .insert([{
             title: editingDoc.title,
-            year: editingDoc.year,
+            year: documentYear,
             nivel: editingDoc.nivel,
             file_url: editingDoc.file_url,
             order_index: editingDoc.order_index || 0
@@ -218,24 +220,11 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
                     value={editingDoc.title}
                     onChange={(e) => setEditingDoc({ ...editingDoc, title: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Ej: Lista de Útiles 1° Básico 2025"
+                    placeholder="Ej: Lista de Útiles 1° Básico"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Año
-                    </label>
-                    <input
-                      type="text"
-                      value={editingDoc.year}
-                      onChange={(e) => setEditingDoc({ ...editingDoc, year: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      placeholder="2025"
-                    />
-                  </div>
-
+                <div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Nivel Educativo
@@ -344,9 +333,6 @@ const UtilesEscolaresManagement: React.FC<UtilesEscolaresManagementProps> = ({ o
                         <h3 className="font-semibold text-lg text-gray-900">{doc.title}</h3>
                         <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm font-medium">
                           {doc.nivel}
-                        </span>
-                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">
-                          {doc.year}
                         </span>
                       </div>
                       <a

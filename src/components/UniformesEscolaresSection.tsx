@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, FileText, Download, Calendar, Shirt, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, FileText, Download, Shirt, Image as ImageIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface UniformesEscolaresProps {
@@ -164,9 +164,6 @@ const UniformesEscolaresSection: React.FC<UniformesEscolaresProps> = ({ onBack }
                         {isImageFile(doc.file_url) ? <ImageIcon className="w-8 h-8" /> : <FileText className="w-8 h-8" />}
                       </div>
                       <div className="flex flex-col items-end space-y-2">
-                        <span className="bg-white/30 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-semibold">
-                          {doc.year}
-                        </span>
                         <span className="bg-white text-indigo-600 px-3 py-1 rounded-full text-xs font-bold">
                           {doc.tipo}
                         </span>
@@ -178,11 +175,6 @@ const UniformesEscolaresSection: React.FC<UniformesEscolaresProps> = ({ onBack }
                   </div>
                   
                   <div className="p-6">
-                    <div className="flex items-center text-sm text-gray-500 mb-4">
-                      <Calendar className="w-4 h-4 mr-2" />
-                      <span>Publicado: {new Date(doc.created_at).toLocaleDateString('es-ES')}</span>
-                    </div>
-                    
                     <a
                       href={doc.file_url}
                       target="_blank"
